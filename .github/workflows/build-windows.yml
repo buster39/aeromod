@@ -1,0 +1,52 @@
+name: Build AeroMod Windows x64
+
+on:
+  push:
+    branches:
+      - feature/gsx-profile-status
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      CARGO_TERM_COLOR: always
+      TURBO_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          package-manager-cache: false
+
+      - name: Install pnpm and workspace dependencies
+        run: |
+          $packageManager = (Get-Content package.json -Raw | ConvertFrom-Json).packageManager
+          npm install --global $packageManager
+          pnpm install --frozen-lockfile
+
+      - name: Test GSX profile detection
+        run: node --experimental-strip-types --test apps/desktop/tests/gsx.test.mjs
+
+      - name: Select stable Rust for Windows x64
+        run: rustup default stable-x86_64-pc-windows-msvc
+
+      - name: Build AeroMod and NSIS installer
+        run: pnpm tauri build --bundles nsis
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v7
+        with:
+          path: target/release/bundle/nsis/*-setup.exe
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
