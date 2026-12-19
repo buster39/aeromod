@@ -2,6 +2,7 @@ import { ipc } from "@/lib/ipc";
 import type { AppSettings } from "./types";
 
 export const DEFAULT_SETTINGS = {
+  gsx_profiles_dir: "",
   auto_enable: true,
   auto_clear_scenery_indexes: false,
 };

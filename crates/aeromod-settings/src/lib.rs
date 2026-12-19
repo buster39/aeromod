@@ -13,6 +13,8 @@ fn yes() -> bool {
 pub struct AppSettings {
   pub addons_dir: PathBuf,
   pub community_dir: PathBuf,
+  #[serde(default)]
+  pub gsx_profiles_dir: PathBuf,
   #[serde(default = "yes")]
   pub auto_enable: bool,
   #[serde(default)]

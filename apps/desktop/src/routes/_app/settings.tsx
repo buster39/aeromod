@@ -97,8 +97,11 @@ function Settings() {
       <div className="flex w-full">
         <h1 className="text-2xl font-semibold">Settings</h1>
       </div>
-      <div className="flex size-full flex-col gap-y-6">
-        <Tabs defaultValue="general" className="gap-y-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-y-6">
+        <Tabs
+          defaultValue="general"
+          className="min-h-0 gap-y-4 overflow-y-auto"
+        >
           <TabsList>
             <TabsTrigger value="general">General</TabsTrigger>
             <TabsTrigger value="appearance">Appearance</TabsTrigger>
@@ -158,6 +161,17 @@ function Settings() {
                   setPendingSettings((settings) => ({
                     ...settings!,
                     community_dir: value,
+                  }))
+                }
+              />
+              <SettingsItemPath
+                name="GSX-Profile Directory"
+                description="Folder containing GSX airport profiles (.ini). Leave empty to disable detection."
+                value={pendingSettings.gsx_profiles_dir}
+                onChange={(value) =>
+                  setPendingSettings((settings) => ({
+                    ...settings!,
+                    gsx_profiles_dir: value,
                   }))
                 }
               />
@@ -241,7 +255,7 @@ function SettingsItemPath({
     <div className="flex w-full flex-col gap-y-2">
       <h3 className="font-medium">{name}</h3>
       <form className="flex items-center gap-x-2">
-        <Input value={value} onChange={handleChange} />
+        <Input aria-label={name} value={value} onChange={handleChange} />
         <Button
           onClick={openFileDialog}
           disabled={isFileDialogOpen}

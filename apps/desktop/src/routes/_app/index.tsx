@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   DownloadIcon,
@@ -20,7 +21,8 @@ import {
   DropdownMenuTrigger,
 } from "@aeromod/ui/components/dropdown-menu";
 import { Input } from "@aeromod/ui/components/input";
-import { revealAddon } from "@/features/addons/api";
+import { getGsxProfiles, revealAddon } from "@/features/addons/api";
+import { findProfile, indexProfiles } from "@/features/addons/gsx";
 import type { Addon } from "@/features/addons/types";
 import { Hint } from "@/components/hint";
 import {
@@ -44,6 +46,18 @@ function Index() {
     isLoading: isLoadingAddons,
     refetch: refetchAddons,
   } = useGetAddons();
+
+  const {
+    data: profiles,
+    error: profileError,
+    refetch: refetchProfiles,
+  } = useQuery({
+    queryKey: ["gsx-profiles"],
+    queryFn: getGsxProfiles,
+    select: indexProfiles,
+    gcTime: 0,
+    retry: false,
+  });
 
   const install = useInstallAddon({
     onSuccess: ({ results }) => {
@@ -110,7 +124,14 @@ function Index() {
         <h1 className="text-2xl font-semibold">Addons</h1>
         <div className="flex items-center gap-x-2">
           <Hint label="Reload Addons">
-            <Button variant="ghost" size="icon" onClick={() => refetchAddons()}>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => {
+                refetchAddons();
+                refetchProfiles();
+              }}
+            >
               <RefreshCcwIcon />
             </Button>
           </Hint>
@@ -130,17 +151,27 @@ function Index() {
           </Button>
         </div>
       </div>
-      <AddonList addons={filteredAddons ?? []} refetchAddons={refetchAddons} />
+      {profileError && (
+        <p role="alert" className="text-destructive text-sm">
+          Cannot read GSX-Profile Directory. {profileError.message}
+        </p>
+      )}
+      <AddonList
+        addons={filteredAddons ?? []}
+        profiles={profileError ? null : profiles}
+        refetchAddons={refetchAddons}
+      />
     </div>
   );
 }
 
 interface AddonListProps {
   addons: Addon[];
+  profiles: ReadonlyMap<string, string> | null | undefined;
   refetchAddons: () => void;
 }
 
-function AddonList({ addons, refetchAddons }: AddonListProps) {
+function AddonList({ addons, profiles, refetchAddons }: AddonListProps) {
   const [ConfirmDialog, confirm] = useConfirm();
   const [PromptDialog, prompt] = usePrompt();
 
@@ -201,15 +232,16 @@ function AddonList({ addons, refetchAddons }: AddonListProps) {
             key={addon.id}
             className="bg-muted flex items-center justify-between rounded-md border px-4 py-1"
           >
-            <div className="flex items-center gap-x-4">
+            <div className="flex min-w-0 flex-1 items-center gap-x-4">
               <Checkbox
+                aria-label={`Enable ${addon.id}`}
                 checked={addon.enabled}
                 onCheckedChange={(value) => {
                   if (value === "indeterminate") return;
                   value ? enable.mutate(addon.id) : disable.mutate(addon.id);
                 }}
               />
-              <div>
+              <div className="min-w-0 break-all">
                 <Link
                   to="/addons/$addonId"
                   params={{ addonId: addon.id }}
@@ -225,6 +257,9 @@ function AddonList({ addons, refetchAddons }: AddonListProps) {
                 </div>
               </div>
             </div>
+            {profiles && addon.content_type.toUpperCase() === "SCENERY" && (
+              <GsxStatus id={addon.id} profiles={profiles} />
+            )}
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="icon">
@@ -261,5 +296,28 @@ function AddonList({ addons, refetchAddons }: AddonListProps) {
       <ConfirmDialog />
       <PromptDialog />
     </>
+  );
+}
+
+function GsxStatus({
+  id,
+  profiles,
+}: {
+  id: string;
+  profiles: ReadonlyMap<string, string>;
+}) {
+  const profile = findProfile(id, profiles);
+  return (
+    <Hint label={profile ?? "No matching GSX profile found"}>
+      <span className="text-muted-foreground mx-4 flex shrink-0 items-center gap-2 text-sm">
+        GSX
+        <Checkbox
+          aria-label={`GSX profile for ${id}`}
+          className="disabled:cursor-default disabled:opacity-100"
+          checked={Boolean(profile)}
+          disabled
+        />
+      </span>
+    </Hint>
   );
 }

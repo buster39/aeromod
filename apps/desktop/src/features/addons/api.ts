@@ -9,6 +9,10 @@ export const getAddons = (): Promise<Addon[]> => {
   return ipc("get_addons");
 };
 
+export const getGsxProfiles = (): Promise<string[] | null> => {
+  return ipc("get_gsx_profiles");
+};
+
 export const installAddon = (): Promise<InstallResult> => {
   return ipc("install_addon");
 };

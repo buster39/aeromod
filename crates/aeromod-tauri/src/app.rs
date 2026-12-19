@@ -59,6 +59,30 @@ pub fn get_addons(state: State<'_, Mutex<AppSettings>>) -> Result<Vec<addon::Add
   Ok(addons)
 }
 
+#[tauri::command(async)]
+pub fn get_gsx_profiles(
+  state: State<'_, Mutex<AppSettings>>,
+) -> Result<Option<Vec<String>>, String> {
+  let directory = state.lock().unwrap().gsx_profiles_dir.clone();
+  if directory.as_os_str().is_empty() {
+    return Ok(None);
+  }
+
+  let mut profiles = Vec::new();
+  for entry in std::fs::read_dir(directory).map_err(|e| e.to_string())? {
+    let path = entry.map_err(|e| e.to_string())?.path();
+    let is_profile = path
+      .extension()
+      .is_some_and(|ext| ext.eq_ignore_ascii_case("ini"));
+    if is_profile && path.is_file() {
+      if let Some(name) = path.file_name() {
+        profiles.push(name.to_string_lossy().into_owned());
+      }
+    }
+  }
+  Ok(Some(profiles))
+}
+
 #[derive(Serialize)]
 #[serde(tag = "status", rename_all = "lowercase")]
 pub enum AddonInstallResult {
@@ -262,6 +286,13 @@ pub fn update_setting(app_handle: AppHandle, key: &str, value: &str) -> Result<(
         return Err(format!("Path '{}' is not a directory", value));
       }
       settings.community_dir = path;
+    }
+    "gsx_profiles_dir" => {
+      let path = PathBuf::from(value.trim());
+      if !path.as_os_str().is_empty() && !path.is_dir() {
+        return Err(format!("Path '{}' is not a directory", value));
+      }
+      settings.gsx_profiles_dir = path;
     }
     "auto_enable" => {
       settings.auto_enable = match value {

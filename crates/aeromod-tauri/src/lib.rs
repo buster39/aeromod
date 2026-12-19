@@ -64,6 +64,7 @@ pub fn run() {
     app::complete_onboarding,
     app::get_addon,
     app::get_addons,
+    app::get_gsx_profiles,
     app::install_addon,
     app::enable_addon,
     app::disable_addon,
